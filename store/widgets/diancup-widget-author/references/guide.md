@@ -2,19 +2,21 @@
 
 ## 做出第一张卡片
 
-登录导航页，打开「组件商店」。选择一个组件，点「安装」，选分类并填写各数据源的服务地址和凭据。「测试接口」可以展开响应，点击数值添加指标，点击数组添加列表。检查预览，点「完成」保存到导航。
+登录导航页，打开「组件商店」。选择组件并点「安装」。在「卡片设置」选择分类，填写这张卡的内网或公网地址。在「数据源」中选择要使用的卡片地址，填写接口路径和必要的凭据。多个源可以共用卡片地址。需要连接其他服务时，可将该源的「地址来源」设为「自定义服务地址」。「测试接口」可以展开响应，点击数值添加指标，点击数组添加列表。检查预览，点「完成」保存到导航。
 
-自己制作时，从「添加卡片 → 自定义组件」开始。在「JSON 模板 · 导入与分享」中应用或复制模板。打开「字段与格式」可设置名称、单位和小数位。在「内容与排版 → 编辑位置」里选择卡片内容或弹窗详情，再组合、移动指标组、图片、进度条、播放列表和 HTML。
+自己制作时，从「添加卡片 → 自定义组件」开始。打开「JSON 编辑」，可以直接修改当前模板、粘贴 JSON 或打开本地 .json 文件。「检查 JSON」检查语法、数据源和字段引用。「应用并预览」切换到可视化排版，「完成」保存到导航，「下载 JSON」导出模板。也可从「组件商店 → 已安装 → 编辑 JSON」直接修改某张卡片。
+
+在「字段与排版 → 字段与格式」设置名称、单位和小数位。通过「编辑位置」选择卡片内容或弹窗详情，再组合或移动指标组、图片、进度条、播放列表和 HTML。
 
 ## 一个可粘贴的模板
 
-下面的示例适用于返回 `{"transfer":{"download":12582912},"tasks":[{"name":"示例任务","progress":72}]}` 的 GET 接口。将服务地址填在实例中，按实际接口改路径。
+下面的示例适用于返回 `{"transfer":{"download":12582912},"tasks":[{"name":"示例任务","progress":72}]}` 的 GET 接口。在「卡片设置」填入内网地址，按实际接口改路径。
 
 ```json
 {
   "version": 1,
   "name": "下载状态",
-  "sources": [{"id": "stats", "method": "GET", "path": "/api/stats", "refreshSeconds": 15}],
+  "sources": [{"id": "stats", "method": "GET", "path": "{{url_lan}}/api/stats", "refreshSeconds": 15}],
   "fields": [
     {"key": "speed", "label": "下载速度", "source": "stats", "path": "/transfer/download", "format": "bytesPerSecond"},
     {"key": "active", "label": "任务", "source": "stats", "path": "/tasks", "format": "count"}
@@ -29,7 +31,7 @@
 ## 取数、字段和图片
 
 - `sources` 可以定义 1–8 个命名数据源。每个源有唯一的 `id`、接口 `path`，可以附查询参数。支持 GET 和 POST。刷新间隔 `refreshSeconds` 为 5–86400 秒，默认 30 秒。导航在可见时刷新，各源分别缓存。
-- `auth` 取 `none`、`bearer` 或 `header`。使用 `header` 时填写 `header` 名称，例如 X-Emby-Token。安装者填写服务地址、凭据和可选图片站点。公开索引中只写定义，查询串、HTML、样本和说明都应移除真实密钥。
+- `auth` 取 `none`、`bearer` 或 `header`。使用 `header` 时填写 `header` 名称，例如 X-Emby-Token。安装者按需填写凭据和独立图片站点。公开索引中只写定义，查询串、HTML、样本和说明都应移除真实密钥。
 - 每个字段有唯一 `key`、显示名 `label`、`source`、`path`。标识以英文字母或下划线开头，后续可用字母、数字、下划线，最多 48 字符。字段和数据源分别命名。避开 constructor、prototype 和 __proto__。
 - 路径推荐 JSON Pointer，例如 `/disks/0/temperature`，键中的 / 写成 ~1，~ 写成 ~0。空字符串或 $ 表示根值。也支持简单的 `disks[0].temperature`。
 - `format` 支持 text、number、percent、bytes、bytesPerSecond、count、image。percent 接受 0–100，字节速度使用字节/秒。单位用 `unit`，小数位 `decimals` 可取 0–6。count 对数组计数，`where` 可筛选具有指定字段的条目。
