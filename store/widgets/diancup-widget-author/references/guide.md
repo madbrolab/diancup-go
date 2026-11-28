@@ -2,29 +2,36 @@
 
 ## 做出第一张卡片
 
-登录导航页，打开「组件商店」。选择组件并点「安装」。在「卡片设置」选择分类，填写这张卡的内网或公网地址。在「数据源」中选择要使用的卡片地址，填写接口路径和必要的凭据。多个源可以共用卡片地址。需要连接其他服务时，可将该源的「地址来源」设为「自定义服务地址」。「测试接口」可以展开响应，点击数值添加指标，点击数组添加列表。检查预览，点「完成」保存到导航。
+登录导航页，打开「组件商店」。安装、从 JSON 创建或在「已安装」点「编辑代码」都会打开同一个代码编辑器。左侧编辑 JSON / JSONC 原文，右侧实时预览卡片或弹窗。可以粘贴代码、打开文件、格式化、检查语法，也可以下载原文。格式化、保存、重开和复制都会保留注释。
 
-自己制作时，从「添加卡片 → 自定义组件」开始。打开「JSON 编辑」，可以直接修改当前模板、粘贴 JSON 或打开本地 .json 文件。「检查 JSON」检查语法、数据源和字段引用。「应用并预览」切换到可视化排版，「完成」保存到导航，「下载 JSON」导出模板。也可从「组件商店 → 已安装 → 编辑 JSON」直接修改某张卡片。
+把光标放在当前请求的 `path` 字符串里，点「内网地址」或「公网地址」即可插入变量。每个请求独立选择地址，也可以直接写完整的 API 网址。在「卡片设置」填写地址与各源需要的凭据。
 
-在「字段与排版 → 字段与格式」设置名称、单位和小数位。通过「编辑位置」选择卡片内容或弹窗详情，再组合或移动指标组、图片、进度条、播放列表和 HTML。
+「检查语法」只在浏览器内解析 JSONC，显示错误的行和列。右侧使用示例数据预览。需要真实数据时展开「接口测试与返回字段」，选中请求，点「测试接口」。点击返回值可将 JSON Pointer 插入左侧光标处。保存时检查模板的字段引用及连接配置。
 
-## 一个可粘贴的模板
+## 混合地址示例
 
-下面的示例适用于返回 `{"transfer":{"download":12582912},"tasks":[{"name":"示例任务","progress":72}]}` 的 GET 接口。在「卡片设置」填入内网地址，按实际接口改路径。
+下面展示三条独立的请求。请按实际 API 替换路径与字段。行注释和块注释都可以使用。
 
-```json
+```jsonc
 {
   "version": 1,
-  "name": "下载状态",
-  "sources": [{"id": "stats", "method": "GET", "path": "{{url_lan}}/api/stats", "refreshSeconds": 15}],
-  "fields": [
-    {"key": "speed", "label": "下载速度", "source": "stats", "path": "/transfer/download", "format": "bytesPerSecond"},
-    {"key": "active", "label": "任务", "source": "stats", "path": "/tasks", "format": "count"}
+  "name": "家庭服务",
+  "sources": [
+    // 家中媒体服务直接走内网。会话变化快，每 15 秒刷新。
+    {"id": "media", "path": "{{url_lan}}/Sessions", "refreshSeconds": 15},
+    // 这条请求复用卡片的公网入口，使用该入口的反向代理子路径。
+    {"id": "health", "path": "{{url_wan}}/status", "refreshSeconds": 120},
+    // 第三方站点使用自己的完整网址，和前两条请求分别配置。
+    {"id": "quota", "path": "https://api.example.org/quota", "refreshSeconds": 1800}
   ],
-  "blocks": [
-    {"type": "metrics", "fields": ["speed", "active"]},
-    {"type": "list", "label": "当前任务", "source": "stats", "path": "/tasks", "title": "/name", "progress": "/progress", "limit": 5}
-  ]
+  "fields": [
+    {"key":"playing","label":"播放会话","source":"media","path":"","format":"count"},
+    {"key":"status","label":"服务状态","source":"health","path":"/status","format":"text"},
+    {"key":"remaining","label":"剩余额度","source":"quota","path":"/remaining","format":"number"}
+  ],
+  "blocks": [{"type":"metrics","fields":["playing","status"]}],
+  /* 额度变化慢，只放进弹窗。 */
+  "details": [{"type":"metrics","fields":["playing","status","remaining"]}]
 }
 ```
 
@@ -36,11 +43,11 @@
 - 路径推荐 JSON Pointer，例如 `/disks/0/temperature`，键中的 / 写成 ~1，~ 写成 ~0。空字符串或 $ 表示根值。也支持简单的 `disks[0].temperature`。
 - `format` 支持 text、number、percent、bytes、bytesPerSecond、count、image。percent 接受 0–100，字节速度使用字节/秒。单位用 `unit`，小数位 `decimals` 可取 0–6。count 对数组计数，`where` 可筛选具有指定字段的条目。
 - 图片字段读取 HTTP(S) 图片网址或相对路径。若接口返回 ID，用 `imagePath` 指定路径，例如 `/Items/{id}/Images/Primary`。图片接口直接返回位图时，将数据源 `kind` 设为 image，图片字段取根值。外部图片域名由安装者在「外部图片来源」单独绑定，匿名取图。
-- 每组件最多 64 个字段、24 个内容块。模板和连接配置合计最多 96 KiB，单源 JSON 响应最多 256 KiB，单张图片最多 5 MiB。
+- 每组件最多 64 个字段、24 个内容块。模板和连接配置合计最多 96 KiB，另可保存 96 KiB 的 JSONC 原文，单源 JSON 响应最多 256 KiB，单张图片最多 5 MiB。
 
 ### 地址变量与 POST
 
-把 `{{url_lan}}` 或 `{{url_wan}}` 放在请求路径开头，可分别读取本卡的内网或公网地址。也可以在编辑器「地址来源」中选择。地址为 `https://example.org/media` 时，`{{url_wan}}/api/stats` 请求 `https://example.org/media/api/stats`。地址变量读取的是服务器发请求时使用的服务根地址，支持反向代理子路径。使用变量时，卡片地址需为 HTTP(S)，不能包含查询串或片段。普通 `/api/stats` 使用数据源单独填写的服务地址，从该站点根路径请求。
+把 `{{url_lan}}` 或 `{{url_wan}}` 放在请求路径开头，可分别读取本卡的内网或公网地址。变量按钮会在代码光标或选区处插入对应变量。地址为 `https://example.org/media` 时，`{{url_wan}}/api/stats` 请求 `https://example.org/media/api/stats`。地址变量读取的是服务器发请求时使用的服务根地址，支持反向代理子路径。使用变量时，卡片地址需为 HTTP(S)，不能包含查询串或片段。完整 HTTP(S) 网址使用该请求自己的站点。旧模板的相对路径如 `/api/stats` 仍支持使用「卡片设置」中该源的服务地址。
 
 POST 可不带请求体。设置 `bodyType` 为 `json` 或 `form` 可发送 JSON 或 URL 编码表单，`body` 是字符串，例如 `"body":"{\"page\":1}"` 或 `"body":"page=1&limit=10"`。定时请求应选用读取数据的接口。一个组件可以每 10 秒读取播放会话，每 300 秒读取一次媒体库统计。手动「测试接口」立即发起一次请求。
 
@@ -76,12 +83,14 @@ POST 可不带请求体。设置 `bodyType` 为 `json` 或 `form` 可发送 JSON
 }
 ```
 
+如需随安装分发带注释的原文，可将组件条目的 `template` 换成 `code` 字符串。例如使用 `entry.code = fs.readFileSync("widget.jsonc", "utf8")`，再用 `JSON.stringify(index, null, 2)` 生成标准 JSON 索引。组件安装、复制和本地编辑会保留该字符串中的注释。
+
 组件 ID 在同一仓库和分支内唯一，使用小写字母、数字、连字符，首字符是字母。组件版本使用三段非负整数，如 1.2.0。每次改变模板内容应保留 ID 并递增版本。索引内直接包含模板，一次同步获取整份快照。每个商店最多 128 项，索引上限 2 MiB。
 
 在「组件商店 → 商店源」里填 owner/repository 或 GitHub 仓库地址，再填分支或标签，默认为 main。添加时会校验整份索引。同步失败仍可使用上次成功的快照。
 
 ## 安装后的管理
 
-已安装页按本地卡片管理。同一个组件可以安装多次，分别配置不同的服务地址。点击「编辑」只修改这张卡片。「复制」生成独立的本地副本，复制时重新填写凭据。「检查更新」读取 GitHub 版本，「更新」打开新版配置供预览和保存。兼容的数据源可以沿用本卡凭据。有本地修改时，可将新版另存，或明确选择以新版替换当前模板。
+已安装页按本地卡片管理。同一个组件可以安装多次，分别配置不同的服务地址。点击「编辑代码」只修改这张卡片。「复制」生成独立的本地副本，复制时重新填写凭据。「检查更新」读取 GitHub 版本，「更新」打开新版配置供预览和保存。兼容的数据源可以沿用本卡凭据。有本地修改时，可将新版另存，或明确选择以新版替换当前模板。
 
 卸载会删除所选的一张导航卡片。移除第三方商店源后，已安装卡片仍可使用，重新添加同一仓库与分支即可继续检查更新。
