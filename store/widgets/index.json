@@ -114,7 +114,7 @@
     },
     {
       "id": "prometheus-targets",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "查看采集目标数量及各实例的 up 值，1 为在线，0 为采集失败。",
       "template": {
         "version": 1,
@@ -122,7 +122,7 @@
         "sources": [
           {
             "id": "targets",
-            "path": "/api/v1/query?query=up",
+            "path": "{{url_lan}}/api/v1/query?query=up",
             "refreshSeconds": 30
           }
         ],
