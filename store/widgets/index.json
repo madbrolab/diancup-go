@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "name": "DIANCUP 官方组件商店",
+  "components": [
+    {
+      "id": "emby-media",
+      "version": "1.0.0",
+      "description": "电影、剧集和播放会话，带海报与播放进度。",
+      "template": {
+        "version": 1,
+        "name": "Emby 媒体库",
+        "sources": [
+          {
+            "id": "library",
+            "method": "GET",
+            "path": "{{url_lan}}/Items/Counts",
+            "auth": "header",
+            "kind": "json",
+            "refreshSeconds": 300,
+            "header": "X-Emby-Token"
+          },
+          {
+            "id": "playing",
+            "method": "GET",
+            "path": "{{url_lan}}/Sessions",
+            "auth": "header",
+            "kind": "json",
+            "refreshSeconds": 10,
+            "header": "X-Emby-Token"
+          }
+        ],
+        "fields": [
+          {
+            "key": "movies",
+            "source": "library",
+            "path": "/MovieCount",
+            "label": "电影",
+            "format": "number"
+          },
+          {
+            "key": "series",
+            "source": "library",
+            "path": "/SeriesCount",
+            "label": "剧集",
+            "format": "number"
+          },
+          {
+            "key": "episodes",
+            "source": "library",
+            "path": "/EpisodeCount",
+            "label": "单集",
+            "format": "number"
+          },
+          {
+            "key": "active",
+            "source": "playing",
+            "path": "",
+            "label": "播放中",
+            "format": "count",
+            "where": "/NowPlayingItem/Id"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "metrics",
+            "fields": [
+              "movies",
+              "series",
+              "episodes",
+              "active"
+            ]
+          },
+          {
+            "type": "list",
+            "label": "正在播放",
+            "source": "playing",
+            "path": "",
+            "where": "/NowPlayingItem/Id",
+            "title": "/NowPlayingItem/Name",
+            "subtitle": "/UserName",
+            "poster": "/NowPlayingItem/Id",
+            "imagePath": "/Items/{id}/Images/Primary?maxWidth=200",
+            "progress": "/PlayState/PositionTicks",
+            "total": "/NowPlayingItem/RunTimeTicks",
+            "limit": 2
+          }
+        ],
+        "details": [
+          {
+            "type": "list",
+            "label": "全部播放会话",
+            "source": "playing",
+            "path": "",
+            "where": "/NowPlayingItem/Id",
+            "title": "/NowPlayingItem/Name",
+            "subtitle": "/UserName",
+            "poster": "/NowPlayingItem/Id",
+            "imagePath": "/Items/{id}/Images/Primary?maxWidth=200",
+            "progress": "/PlayState/PositionTicks",
+            "total": "/NowPlayingItem/RunTimeTicks",
+            "limit": 20
+          },
+          {
+            "type": "metrics",
+            "fields": [
+              "movies",
+              "series",
+              "episodes",
+              "active"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "prometheus-targets",
+      "version": "1.0.0",
+      "description": "查看采集目标数量及各实例的 up 值，1 为在线，0 为采集失败。",
+      "template": {
+        "version": 1,
+        "name": "Prometheus 采集目标",
+        "sources": [
+          {
+            "id": "targets",
+            "path": "/api/v1/query?query=up",
+            "refreshSeconds": 30
+          }
+        ],
+        "fields": [
+          {
+            "key": "targets",
+            "label": "采集目标",
+            "source": "targets",
+            "path": "/data/result",
+            "format": "count"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "metrics",
+            "fields": [
+              "targets"
+            ]
+          },
+          {
+            "type": "list",
+            "label": "采集状态",
+            "source": "targets",
+            "path": "/data/result",
+            "title": "/metric/instance",
+            "subtitle": "/metric/job",
+            "limit": 8,
+            "rowHtml": "<div class=\"stack\"><strong>{{title}}</strong><small>{{subtitle}} · up={{progress}}</small></div>",
+            "progress": "/value/1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mteam-profile",
+      "version": "1.0.0",
+      "description": "显示账号上传量、下载量和魔力值。填写馒头 API 公网地址与存取令牌，默认每 30 分钟刷新。",
+      "template": {
+        "version": 1,
+        "name": "馒头 PT",
+        "sources": [
+          {
+            "id": "profile",
+            "label": "账号资料",
+            "method": "POST",
+            "path": "{{url_wan}}/api/member/profile",
+            "auth": "header",
+            "header": "x-api-key",
+            "refreshSeconds": 1800
+          }
+        ],
+        "fields": [
+          {
+            "key": "uploaded",
+            "source": "profile",
+            "path": "/data/memberCount/uploaded",
+            "label": "上传量",
+            "format": "bytes"
+          },
+          {
+            "key": "downloaded",
+            "source": "profile",
+            "path": "/data/memberCount/downloaded",
+            "label": "下载量",
+            "format": "bytes"
+          },
+          {
+            "key": "bonus",
+            "source": "profile",
+            "path": "/data/memberCount/bonus",
+            "label": "魔力值",
+            "format": "number"
+          },
+          {
+            "key": "username",
+            "source": "profile",
+            "path": "/data/username",
+            "label": "账号",
+            "format": "text"
+          }
+        ],
+        "blocks": [
+          {
+            "type": "metrics",
+            "fields": [
+              "uploaded",
+              "downloaded",
+              "bonus"
+            ]
+          }
+        ],
+        "details": [
+          {
+            "type": "html",
+            "html": "<div class=\"stack\"><small class=\"muted\">馒头账号</small><strong class=\"metric-large\">{{username}}</strong></div>"
+          },
+          {
+            "type": "metrics",
+            "label": "传输统计",
+            "fields": [
+              "uploaded",
+              "downloaded",
+              "bonus"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
