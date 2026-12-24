@@ -63,7 +63,7 @@ POST 可不带请求体。设置 `bodyType` 为 `json` 或 `form` 可发送 JSON
 
 ## 建立 GitHub 商店
 
-使用公开 GitHub 仓库。将索引放在所选分支的 `store/widgets/index.json`，UTF-8 编码。下面是一个完整的最小索引。
+使用公开 GitHub 仓库。将索引放在所选分支的 `store/widgets/index.json`，UTF-8 编码。下面的示例使用同目录下的 `icons/temperature.png`。
 
 ```json
 {
@@ -71,6 +71,9 @@ POST 可不带请求体。设置 `bodyType` 为 `json` 或 `form` 可发送 JSON
   "name": "家庭服务组件",
   "components": [{
     "id": "room-temperature",
+    "category": "智能家居",
+    "icon": "icons/temperature.png",
+    "accent": "#2478cf",
     "version": "1.0.0",
     "description": "显示传感器返回的摄氏温度。",
     "template": {
@@ -82,6 +85,19 @@ POST 可不带请求体。设置 `bodyType` 为 `json` 或 `form` 可发送 JSON
   }]
 }
 ```
+
+### 商店卡片
+
+以下可选字段与组件 `id` 同级，放在 `template` 或 `code` 外。旧索引缺省时仍能浏览和安装。
+
+- `icon` 是方形图标，推荐透明背景的 128 × 128 PNG。首次安装会带到导航卡片，后续可自行更换。更新或复制保留卡片原有图标。
+- `category` 是用于筛选的分类，最多 24 个字符，例如「影音娱乐」。留空时归入「其他」。
+- `accent` 是预览底色，例如 `#2478cf`。使用六位十六进制色值。
+- `cover` 是可选的横版封面，例如 `covers/temperature.webp`。建议使用 16∶9 截图，关键信息放在中央，移除个人信息。缺失或加载失败时，商店按模板生成缩略图。点击详情可用示例数据预览卡片和弹窗，不会请求组件接口。
+
+图片可以使用同仓库相对路径（从 `store/widgets/` 起算，使用英文、数字、短横线、下划线和点，支持 PNG、JPEG、WebP、GIF、SVG、AVIF 和 ICO），也可以使用公开 HTTPS 图片链接。路径不要以斜杠或点开头，不要使用上级目录。第三方图片由浏览器直接读取，地址中不要放凭据或临时令牌。新增展示字段前请先更新 DIANCUP，早期版本会拒绝含未知字段的索引。
+
+### 模板和版本
 
 如需随安装分发带注释的原文，可将组件条目的 `template` 换成 `code` 字符串。例如使用 `entry.code = fs.readFileSync("widget.jsonc", "utf8")`，再用 `JSON.stringify(index, null, 2)` 生成标准 JSON 索引。组件安装、复制和本地编辑会保留该字符串中的注释。
 

@@ -4,6 +4,9 @@
   "components": [
     {
       "id": "emby-media",
+      "icon": "icons/emby.png",
+      "category": "影音娱乐",
+      "accent": "#15955c",
       "version": "1.0.0",
       "description": "电影、剧集和播放会话，带海报与播放进度。",
       "template": {
@@ -114,6 +117,9 @@
     },
     {
       "id": "prometheus-targets",
+      "icon": "icons/prometheus.png",
+      "category": "系统监控",
+      "accent": "#ea622b",
       "version": "1.0.1",
       "description": "查看采集目标数量及各实例的 up 值，1 为在线，0 为采集失败。",
       "template": {
@@ -158,6 +164,9 @@
     },
     {
       "id": "mteam-profile",
+      "icon": "icons/mteam.png",
+      "category": "PT 下载",
+      "accent": "#3274d7",
       "version": "1.0.0",
       "description": "显示账号上传量、下载量和魔力值。填写馒头 API 公网地址与存取令牌，默认每 30 分钟刷新。",
       "template": {
